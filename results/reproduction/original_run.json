@@ -21,10 +21,10 @@
   "l1_coefficient": 0.002,
   "test_accuracy": 0.5683333333333334,
   "test_macro_f1": 0.5534235595460459,
-  "training_seconds": 457.24293915900006,
-  "torch_version": "2.15.0+cu132",
+  "training_seconds": 124.26541083300253,
+  "torch_version": "2.15.0",
   "numpy_version": "2.4.6",
-  "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
   "original_notebook_saved_accuracy": 0.58666667,
   "is_full_1000_epoch_reproduction": true
 }

@@ -232,7 +232,7 @@ The held-out interval is a percentile bootstrap over the \emph{1,200 predicted t
 This resamples outcomes without refitting the selected model; it is conditional on the fitted classifier and assumes adequate sequence-level independence. For R2 we separately use a \emph{paired} bootstrap: each resample selects the same original test row indices for both classifiers and computes $\Delta(m)=m_{\mathrm{MLP}}-m_{\mathrm{LR}}$. This paired interval concerns those two fitted models on the already-inspected split and does not capture model-development selection or training-seed uncertainty.
 
 \section{Experiments and Reproducibility}\label{sec:protocol}
-All models share the saved split and CV folds. The experimental sequence is: (1) read and audit the data; (2) calculate raw, basic and expanded matrices; (3) evaluate four initial baseline models on raw bits; (4) tune each nontrivial classifier on raw-bit CV; (5) compare all nine classifier/representation combinations using the selected hyperparameters; (6) choose the overall best configuration by CV and train it once on all 4,800 training items; (7) evaluate once on the 1,200 held-out test rows and bootstrap their predictions; and (8) measure RF/MLP variability at fixed folds and five training seeds; (9) perform the historical reference-network training run R1 and a separate post-hoc matched-split comparison R2 without reselecting LR or changing its test predictions; and (10) run follow-up analyses on the training folds only, after which no further model is evaluated on the test set.
+The classical model comparisons use the saved stratified split and common CV folds. We audit the data, construct the three feature matrices, evaluate the raw-bit baselines, and tune the classifiers on the training folds. We then compare the nine classifier and feature combinations and select the configuration with the best CV macro-F1. The selected LR model is fitted to all 4,800 training sequences and evaluated on the 1,200 reserved sequences, with bootstrap intervals computed from its predictions. We also measure RF and MLP variability across five training seeds using fixed folds. R1 uses the historical reference protocol, and R2 compares the reference MLP with the saved LR predictions on the same test rows. The follow-up representation and model analyses use the training folds.
 
 \begin{table}[!t]
 \caption{Hyperparameter search and fixed training rules}\label{tab:search}
@@ -247,7 +247,9 @@ MLP & \texttt{StandardScaler}; hidden units $(16)$, $(30,20)$, $(64)$; max 150 i
 \end{tabular}
 \end{table}
 
-The project was executed with Python 3.11, NumPy, pandas, SciPy, scikit-learn 1.9.1, Matplotlib, and PyTorch 2.15.0 (CPU), managed with \texttt{uv} on a MacBook Air; exact package versions are pinned in the repository's \texttt{uv.lock}. A clean rerun from the lockfile on Linux reproduced the LR, R1, and R2 numbers exactly; RF scores varied only in the fourth decimal place. Each step has its own script (\secref{sec:availability}). No runtime or energy-use benchmark was measured; ``lightweight'' describes the choice of small classical models rather than a quantified speedup.
+The full workflow was run natively on a MacBook Air (macOS 27.2.1, ARM64) using Python 3.11 and the dependencies pinned in \texttt{uv.lock}. R1 and R2 each trained for 1,000 epochs on the CPU using PyTorch 2.15.0 and NumPy 2.4.6. The run verified the dataset checksum and regenerated the 4,800/1,200 stratified split with zero overlap.
+
+\noindent\textbf{macOS verification.} The rerun confirmed the dataset integrity checks in \tabref{tab:audit}. The feature pipeline rebuilt the raw, basic, and expanded matrices. The raw-bit LR evaluation reproduced 56.17\% test accuracy and 0.5550 macro-F1, including both 95\% bootstrap intervals in \tabref{tab:finaltest}.
 
 \section{Results and Discussion}\label{sec:results}
 \subsection{Initial baselines and hyperparameter search}
@@ -449,7 +451,7 @@ Model & Features & Macro-F1 & Fold SD\\\midrule
 LR (selected) & Raw (100) & 0.5507 & 0.0090\\
 SVM, RBF & Raw (100) & 0.5494 & 0.0131\\
 Gradient boosting & Raw (100) & 0.5265 & 0.0134\\
-Soft vote LR+MLP+RF & Raw (100) & 0.5442 & 0.0126\\
+Soft vote LR+MLP+RF & Raw (100) & 0.5436 & 0.0130\\
 LR & $n$-gram counts (30) & 0.4950 & 0.0117\\
 LR & Raw + $n$-gram (130) & 0.5515 & 0.0063\\
 LR & Odd/even fractions (2) & 0.5613 & 0.0059\\
@@ -472,25 +474,36 @@ Three patterns remain after the reproduction study. First, raw 100-bit input yie
 Limitations include: (i) uncertain class-to-device and acquisition-session provenance; (ii) possible within-session dependence, which would weaken row-resampling inference; (iii) feature ablation with hyperparameters originally selected on raw bits; (iv) small CV grids and five-seed sensitivity instead of a full nested-CV study (the additional models in \tabref{tab:extra} reduce but do not remove this concern); (v) R1 differences from the reference software environment and unverified identity of its realized split; and (vi) post-hoc addition of R2 after the LR test set had already been examined. Parameter count alone does not establish a training-speed advantage.
 
 \subsection{Data and Code Availability}\label{sec:availability}
-The original dataset and source notebook are available from \url{https://github.com/hubertkolcz/NoiseVsRandomness}. The student's project repository is \url{https://github.com/buttercookiegh/rng-entropy-ml}. The reported analyses use the unchanged dataset row order and saved split indices. The repository contains the dataset, both processed archives, the dependency lockfile, every script, and all result files behind the tables, including the original LR predictions. The main commands, executed from the repository root after \texttt{uv sync --locked}, are:
+The original dataset and source notebook are available from \url{https://github.com/hubertkolcz/NoiseVsRandomness}. The project repository at \url{https://github.com/buttercookiegh/rng-entropy-ml} contains the dataset, saved split indices, feature archive, dependency lockfile, analysis scripts, and results behind the tables. The dataset is redistributed under the included upstream MIT license.
+
+The following commands set up and run the classical analyses from the repository root. This setup also works on macOS systems where the pinned PyTorch package is unavailable.
 \begin{quote}\ttfamily\footnotesize
-uv run python scripts/dataset\_audit.py\\
-uv run python scripts/make\_split.py\\
-uv run python scripts/make\_features.py\\
-uv run python scripts/train\_models.py\\
-uv run python scripts/tune\_models.py\\
-uv run python scripts/run\_ablation.py\\
-uv run python scripts/final\_evaluation.py\\
-uv run python scripts/repeated\_seeds.py\\
-uv run python scripts/shuffle\_control.py\\
-uv run python scripts/learning\_curve.py\\
-uv run python scripts/lr\_weights.py\\
-uv run python scripts/extra\_models.py\\
-uv run python scripts/reproduce\_original.py\\
-uv run python scripts/compare\_reference.py\\
-uv run python scripts/paper\_figures.py
+\verb|uv sync --locked --no-install-package torch|\\
+\verb|source .venv/bin/activate|\\
+\verb|python scripts/dataset_audit.py|\\
+\verb|python scripts/make_split.py|\\
+\verb|python scripts/make_features.py|\\
+\verb|python scripts/train_models.py|\\
+\verb|python scripts/tune_models.py|\\
+\verb|python scripts/run_ablation.py|\\
+\verb|python scripts/final_evaluation.py|\\
+\verb|python scripts/repeated_seeds.py|\\
+\verb|python scripts/shuffle_control.py|\\
+\verb|python scripts/learning_curve.py|\\
+\verb|python scripts/lr_weights.py|\\
+\verb|python scripts/extra_models.py|\\
+\verb|python scripts/create_figures.py|\\
+\verb|python scripts/paper_figures.py|
 \end{quote}
-R1 and R2 export JSON summaries, CSV predictions, training histories, and figures under \path{results/reproduction/}; the PyTorch runs should use \texttt{OMP\_NUM\_THREADS=1}, which shortens R1 from hours to minutes on CPU. The dataset is redistributed unchanged under the upstream MIT license, which is included in the repository.
+For the full R1 and R2 training runs, use a PyTorch-compatible environment and one OpenMP thread. R2 reads the saved LR test predictions. The reference runs export summaries, predictions, histories, and figures under \path{results/reproduction/}.
+\begin{quote}\ttfamily\footnotesize
+\verb|uv sync --locked|\\
+\verb|source .venv/bin/activate|\\
+\verb|export OMP_NUM_THREADS=1|\\
+\verb|python scripts/reproduce_original.py|\\
+\verb|python scripts/compare_reference.py|\\
+\verb|python scripts/plot_reference_paired_ci.py|
+\end{quote}
 
 \section{Conclusion}\label{sec:conclusion}
 Using 6,000 publicly released 100-bit RNG sequences and an auditable ML pipeline, standardized LR was the best selected lightweight classifier, reaching 56.17\% accuracy and 0.5550 macro-F1 on a fixed 1,200-row test set. Original raw bits outperformed the three- and eight-feature summaries in all nine validation conditions. A 1,000-epoch historical reproduction of the public PyTorch neural classifier (R1) yielded 56.83\% accuracy versus 58.67\% stored in the reference notebook. In a subsequent matched-split comparison (R2), LR achieved 0.5550 macro-F1 compared with 0.5213 for the reproduced network using roughly 12.3 times as many trainable parameters. The paired macro-F1 interval favors LR for these fitted models, while the accuracy interval crosses zero. Training-only follow-ups showed that shuffling positions within each sequence removes most of LR's advantage, that two odd/even-position features match raw-bit LR, and that more data, rather than a larger model, is the most promising route to higher accuracy. This supports a limited engineering conclusion: under these particular conditions, a simple linear classifier is competitive with a reproduced neural baseline. The result is not a finding about entropy certification or quantum-cryptographic security. Future work requires acquisition-aware datasets, confirmation of the two-stream data layout, untouched external validation of the compact odd/even features, and separately designed next-bit prediction tests.

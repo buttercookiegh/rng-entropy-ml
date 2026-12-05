@@ -37,9 +37,9 @@
     -0.007249682911100345
   ],
   "bootstrap_resamples": 1000,
-  "training_seconds_reference_mlp": 453.81564110000005,
-  "torch_version": "2.15.0+cu132",
+  "training_seconds_reference_mlp": 123.79059099999722,
+  "torch_version": "2.15.0",
   "numpy_version": "2.4.6",
-  "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
   "note": "Final test set was previously inspected in project development; label this extension post-hoc. Paired CIs assume sequence-level independence."
 }
