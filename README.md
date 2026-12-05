@@ -126,7 +126,7 @@ uv run python scripts/paper_figures.py    # workflow, positional_fingerprint, co
 
 ### Platform note
 
-On a clean Linux rerun from `uv.lock`, the LR results, the confidence intervals, R1, and R2 reproduce exactly. Random Forest scores can differ slightly between platforms (for example 0.5197 vs 0.5199 CV macro-F1), because tree splits are sensitive to floating-point ties. The committed classical-model CSVs come from the original macOS run; the committed R1/R2 outputs come from the Linux rerun and match the paper.
+The committed results come from the macOS 27.2.1 ARM64 run. R1 and R2 each completed 1,000 epochs on CPU using PyTorch 2.15.0 and NumPy 2.4.6.
 
 ## Measured results
 
@@ -166,7 +166,7 @@ Compact features use hyperparameters selected on raw bits.
 | Learning curve (LR) | 800 → 1,600 → 2,400 → 3,200 training rows: 0.502 → 0.531 → 0.542 → 0.551, still rising |
 | LR weights | Per-class coefficients correlate 0.97–0.98 with training-set positional frequency differences and alternate between odd and even positions |
 | Odd/even features | Two features (fraction of ones at odd and at even positions) reach 0.5613; four pair-pattern frequencies reach 0.5622 |
-| Stronger models on raw bits | RBF SVM 0.5494; gradient boosting 0.5265; soft-vote LR+MLP+RF 0.5442; LR on raw + n-grams 0.5515 (all within about one fold SD of LR) |
+| Stronger models on raw bits | RBF SVM 0.5494; gradient boosting 0.5265; soft-vote LR+MLP+RF 0.5436; LR on raw + n-grams 0.5515 (all within about one fold SD of LR) |
 
 The odd/even pattern is consistent with each line holding two interleaved bit streams (the file name refers to two qubits), but the upstream data format does not document this, so it remains a hypothesis. These follow-up models were compared by training CV only and were not evaluated on the held-out test set.
 
