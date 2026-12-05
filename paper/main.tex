@@ -1,0 +1,458 @@
+\documentclass[conference,10pt]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs,multirow,tabularx,array}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{balance}
+\graphicspath{{figures/}}
+\definecolor{DeepNavy}{HTML}{17365B}
+\definecolor{AccentTeal}{HTML}{168783}
+\definecolor{WarmOrange}{HTML}{CD7849}
+\definecolor{PaleBlue}{HTML}{E9F1F6}
+\hypersetup{pdftitle={Statistical Fingerprints in Short RNG Bitstreams},pdfauthor={Israt Jahan Bushra}}
+\newcommand{\secref}[1]{Section~\ref{#1}}
+\newcommand{\figref}[1]{Fig.~\ref{#1}}
+\newcommand{\tabref}[1]{Table~\ref{#1}}
+\setlength{\textfloatsep}{8pt plus 2pt minus 3pt}
+\setlength{\floatsep}{7pt plus 2pt minus 3pt}
+\setlength{\intextsep}{7pt plus 2pt minus 3pt}
+\begin{document}
+
+\title{\textcolor{DeepNavy}{Statistical Fingerprints in Short RNG Bitstreams:}\\
+A Reproducible Comparison of Lightweight Machine Learning Models}
+\author{\IEEEauthorblockN{Israt Jahan Bushra}
+\IEEEauthorblockA{Department of Electrical and Computer Engineering\\
+University of Alabama in Huntsville\\
+CPE 486/586 --- Machine Learning for Engineers}}
+\maketitle
+
+\begin{abstract}
+Short random-number-generator (RNG) bitstreams can exhibit source-dependent statistical signatures without establishing that their next bits are predictable. This work studies 6,000 labeled sequences of 100 bits from three source groups. A fixed stratified 80/20 split supports a majority-class baseline, Logistic Regression (LR), Random Forest (RF), and a small multilayer perceptron (MLP). Three-fold training-only cross-validation, limited hyperparameter tuning, a raw-versus-engineered-feature ablation, five training seeds, and bootstrap intervals are reported. On 1,200 held-out sequences, LR using raw bits reaches \textbf{56.17\% accuracy} and \textbf{0.5550 macro-F1}, with bootstrap 95\% intervals of 53.17--58.67\% and 0.5262--0.5802, respectively. A 1,000-epoch historical reproduction (R1) of the reference 100--30--20--3 PyTorch network attains \textbf{56.83\% accuracy}, versus 58.67\% saved in its notebook. On the project's identical test split (R2), LR achieves 56.17\% accuracy and 0.5550 macro-F1, compared with \textbf{54.00\%} and \textbf{0.5213} for the reproduced MLP. The paired accuracy-difference interval includes zero, whereas the macro-F1 interval favors LR conditionally on these trained models. Raw bits outperform the studied three- and eight-feature summaries. These results concern source classification; they neither certify entropy nor demonstrate a cryptographic weakness.
+
+\end{abstract}
+\begin{IEEEkeywords}
+random number generators, quantum random numbers, source classification, reproducibility, logistic regression, feature ablation, uncertainty quantification
+\end{IEEEkeywords}
+
+\section{Introduction}\label{sec:intro}
+Random bitstreams are central to cryptographic key generation, probabilistic algorithms, Monte Carlo simulation, and quantum-information experiments. Ideally, an output stream should not reveal unintended information about the underlying apparatus or software implementation. Practical devices, however, may exhibit systematic bias, temporal dependence, readout noise, or other implementation effects. It is therefore useful to ask whether nominally similar bitstreams can be distinguished statistically by the process that produced them.
+
+This question should not be confused with a randomness certification problem. A source can generate difficult-to-predict bits while still carrying a detectable device fingerprint; conversely, a stream may have nearly equal numbers of zeros and ones while retaining deterministic dependencies. Formal entropy-source evaluation, including min-entropy estimation and health testing, requires separate assumptions and procedures such as those specified by NIST SP 800-90B~\cite{nist90b}.
+
+The engineering task in this work is deliberately narrow: use a 100-bit sequence to classify one of three labeled RNG source groups. A simple linear method is compared with a tree ensemble and a small neural network, using the same training observations and evaluation folds. Rather than developing a qGAN or a large architecture, the project investigates whether additional model complexity or handcrafted bitstream statistics actually improve classification.
+
+\noindent\textcolor{AccentTeal}{\rule{1.25em}{1.8pt}}\,\textbf{Main finding.} Raw-bit LR achieves 56.17\% held-out accuracy; in a matched, post-hoc comparison it also exceeds the reproduced reference MLP in macro-F1, with a paired 95\% interval excluding zero.
+
+\subsection{Contributions}
+This study provides (i) an audited public dataset and persisted stratified split; (ii) a controlled comparison of four lightweight classifiers; (iii) a nine-condition feature ablation and documented hyperparameter search; (iv) held-out performance, per-class errors, a bootstrap interval, and five-seed sensitivity; and (v) two complementary reference-model experiments: a historical-protocol reproduction (R1) and a matched-split comparison (R2). A training-only positional-frequency diagnostic examines the raw-feature advantage without treating it as causal proof.
+
+\section{Related Work and Reference Alignment}\label{sec:related}
+Ko\l cz, Pandey, and Shah~\cite{kolcz2026} study RNG-related vulnerabilities within a broader CHSH-based quantum key-distribution framework, including Markov analysis and a qGAN. Their public abstract reports 58.7\% accuracy for a monitoring task described as distinguishing quantum-generated outputs from classical simulations. The accompanying \emph{NoiseVsRandomness} repository~\cite{nvr} provides the 6,000-sequence file used here, a saved three-class PyTorch notebook result of 58.67\%, and a separate selected best run of 59.42\% in later repository records. Those reported accuracies are context, not interchangeable scores from an identical protocol.
+
+The source notebook defines a three-class network with 100 inputs, two ReLU hidden layers of widths 30 and 20, and three logits. Its random 80/20 split is not stratified; its 1,000-epoch training uses mini-batch Adam and L1 regularization. To move beyond an architectural resemblance, the present project now carries out an \emph{original-style} training reproduction (R1) and then an additional \emph{matched fixed-split} comparison (R2). Neither exercise reproduces the reference paper's entire QKD monitoring, CHSH, or qGAN pipeline; the focus is the specific public three-class classification artifact.
+
+General RNG testing and entropy-source evaluation are distinct tasks. TestU01 provides classical empirical test batteries~\cite{testu01}, whereas NIST SP 800-90B specifies entropy-source assessment procedures~\cite{nist90b}. Our supervised models measure \emph{source distinguishability}, not entropy certification or next-bit predictability. Classical implementations and cross-validation routines use scikit-learn~\cite{sklearn}; the network reproduction uses PyTorch.
+
+\section{Problem Statement}\label{sec:problem}
+Let $N=6000$ and write the labeled dataset as
+\begin{equation}
+\mathcal{D}=\{(\mathbf{b}^{(i)},y_i)\}_{i=1}^{N},\qquad
+\mathbf{b}^{(i)}\in\{0,1\}^{100},\quad y_i\in\{1,2,3\}.
+\label{eq:task}
+\end{equation}
+We seek a function $g(\mathbf{x}):\mathbb{R}^{d}\to\{1,2,3\}$, where $d$ is the number of input features. The three class labels represent dataset-defined source identities, \emph{not} good/bad randomness labels. The central question is whether learning from 4,800 labeled sequences yields reliable classification beyond the three-class majority baseline on 1,200 previously unseen sequences.
+
+The study addresses the following questions: \emph{(RQ1)} Can the source be identified above the balanced-class baseline? \emph{(RQ2)} Does a linear classifier compete with RF and MLP? \emph{(RQ3)} How much does replacing 100 ordered bits with compact statistics change performance? \emph{(RQ4)} How stable are the stochastic models, and what is the sampling uncertainty of the selected model's test performance?
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.985\textwidth]{workflow.pdf}
+\caption{Experimental flow. The raw bitstrings generate three parameter-free feature matrices. A single saved stratified split, common validation folds, and fold-local preprocessing isolate model and representation comparisons; the test set is reserved for the final selected classifier.}
+\label{fig:workflow}
+\end{figure*}
+
+\section{Dataset and Exploratory Analysis}\label{sec:data}
+\subsection{Origin, integrity, and provenance}
+The dataset was obtained from the public \emph{NoiseVsRandomness} repository~\cite{nvr}; it was \emph{not} newly collected from quantum hardware for this project. The file \texttt{AI\_2qubits\_training\_data.txt} contains a 100-character binary sequence and an integer label per line. Treating the strings as text preserves leading zeros and bit order. The integrity audit verified 6,000 rows, exactly 100 binary characters per row, 2,000 samples per label, no malformed entries, and no duplicate 100-bit strings. The data contain 600,000 bits, of which 320,748 are ones, giving a pooled fraction of 0.53458. The SHA-256 of the archived data file is (concatenate the two lines):\\[-2pt]
+{\footnotesize\ttfamily 7ac4a8c21214ecc2878a8863c7e57f28\\ bfd889341302db2e73335a9b1c49539b}.
+
+The source repository describes its groups in terms of Rigetti Aspen-M-3, IonQ Aria-1, and IBM Qiskit simulation outputs. A verified row-label-to-platform mapping and acquisition-session identifiers are not available in the inspected dataset, so we retain the neutral labels Source 1, 2, and 3. In particular, one described group is a simulator; the three groups should not all be described as hardware experiments.
+
+\begin{table}[!t]
+\caption{Verified dataset audit}\label{tab:audit}
+\centering
+\begin{tabular}{@{}lr@{}}\toprule
+Property & Measured value\\\midrule
+Number of sequences & 6,000\\
+Bits per sequence & 100\\
+Class counts & 2,000 / 2,000 / 2,000\\
+Total zeros / ones & 279,252 / 320,748\\
+Malformed rows / duplicate bitstrings & 0 / 0\\
+Training / held-out test & 4,800 / 1,200\\
+Test items per class & 400\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Source-level exploratory statistics}
+For a sequence $\mathbf{b}$, define the fraction of ones $f_1$ and adjacent transition rate $T$ by
+\begin{equation}
+ f_1=\frac{1}{100}\sum_{t=1}^{100} b_t,\qquad
+ T=\frac{1}{99}\sum_{t=1}^{99}\mathbb{I}[b_t\neq b_{t+1}],
+ \label{eq:freq_trans}
+\end{equation}
+where $\mathbb{I}[\cdot]$ is one for a true statement and zero otherwise. The longest run $L_{\max}$ is the maximum consecutive number of identical bits in the sequence. Table~\ref{tab:descr} reports the statistics computed from all 2,000 sequences in each group, for descriptive purposes only.
+
+\begin{table}[!t]
+\caption{Source-level descriptive statistics (2,000 samples each)}\label{tab:descr}
+\centering
+\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{@{}ccccc@{}}\toprule
+Source & Mean $f_1$ & SD $f_1$ & Mean $T$ & Mean $L_{\max}$\\\midrule
+1 & 0.5468 & 0.0520 & 0.4679 & 7.643\\
+2 & 0.5651 & 0.0539 & 0.4625 & 7.985\\
+3 & 0.4919 & 0.0513 & 0.4835 & 7.231\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering\includegraphics[width=\columnwidth]{dataset_distribution.pdf}
+\caption{Distribution of the per-sequence fraction of ones, computed from the original dataset. The first two source groups overlap substantially; Source 3 is centered nearer 0.5. The plot is descriptive, not an entropy certification.}
+\label{fig:distribution}
+\end{figure}
+
+The average bit imbalance is visibly different among sources. Source 3 has mean $f_1\simeq0.492$ and is closest to a balanced marginal distribution; Source 2 has mean $f_1\simeq0.565$. The corresponding binary marginal entropy,
+\begin{equation}
+ h_2(p)=-p\log_2p-(1-p)\log_2(1-p),
+ \label{eq:binaryentropy}
+\end{equation}
+is approximately 0.99368, 0.98773, and 0.99981 bits for Sources 1, 2, and 3. These values describe only the observed \emph{single-bit marginals}; they cannot establish independence or cryptographic min-entropy. The apparent ``more balanced'' status of Source 3 is also not a classification-security ranking.
+
+\section{Representations and Learning Methods}\label{sec:method}
+\subsection{Three feature matrices}
+Three representations of the same 6,000 examples are evaluated. The \emph{raw} matrix, $\mathbf{X}_{100}\in\{0,1\}^{6000\times100}$, contains every ordered bit. The \emph{basic} matrix, $\mathbf{X}_3\in\mathbb{R}^{6000\times3}$, uses $(f_1,T,L_{\max})$. The \emph{expanded} matrix, $\mathbf{X}_8\in\mathbb{R}^{6000\times8}$, adds
+\begin{align}
+ A_2 &=\frac{1}{98}\sum_{t=1}^{98}\mathbb{I}[b_t=b_{t+2}],\label{eq:lag2}\\
+ B_j&=\frac{1}{25}\sum_{t=25(j-1)+1}^{25j}b_t,
+ \qquad j\in\{1,2,3,4\},\label{eq:blocks}
+\end{align}
+where $A_2$ measures lag-two agreement and $B_j$ represents the fraction of ones in each consecutive 25-bit block. The expanded set is intentionally simple to interpret. It contains redundancy, since $f_1=\frac{1}{4}\sum_{j=1}^{4}B_j$. Thus, eight engineered features do not imply eight statistically independent measurements.
+
+\begin{table}[!t]
+\caption{Input representations and design trade-off}\label{tab:feat}
+\centering
+\begin{tabularx}{\columnwidth}{@{}lclX@{}}\toprule
+Representation & $d$ & Shape & Information retained\\\midrule
+Raw & 100 & $6000\times100$ & Every ordered bit position\\
+Basic & 3 & $6000\times3$ & Bias, adjacent switching, maximum run\\
+Expanded & 8 & $6000\times8$ & Basic plus lag-2 agreement and local block bias\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Fixed split and leakage control}
+A single stratified 80/20 split with \texttt{random\_state=42} reserves 1,200 test sequences (400 per class) and yields 4,800 training sequences (1,600 per class). The row indices are saved as \texttt{data/processed/split\_indices.npz}; there is zero index overlap and the input file's original row order must remain unchanged. Model development uses a shared \emph{three-fold stratified} CV partition of only the 4,800 training examples, shuffled with seed 42. Each CV fit trains on 3,200 observations and validates on 1,600.
+
+For LR and MLP, standardization is fitted within each training fold rather than before CV:
+\begin{equation}
+ z_{ij}=\frac{x_{ij}-\mu_j^{(\mathrm{train})}}{\sigma_j^{(\mathrm{train})}},
+ \label{eq:scaling}
+\end{equation}
+where the held-out fold is transformed using its corresponding training-fold statistics. RF uses the unscaled representation. As every engineered feature is calculated independently for one bitstream, feature construction does not learn a cross-sample preprocessing parameter. No PCA fitting or model hyperparameter choice is based on held-out test labels.
+
+\subsection{Majority-class and multinomial logistic baselines}
+A \texttt{DummyClassifier} always selects the most frequent training class. For balanced three-way labels, it has about 1/3 accuracy and about 1/6 macro-F1, reflecting very low recall for two of the classes.
+
+Multinomial LR assigns a score $s_k(\mathbf{z})=\mathbf{w}_k^\top\mathbf{z}+a_k$ to class $k$ and uses a softmax probability:
+\begin{equation}
+ p_k(\mathbf{z})=\frac{e^{s_k(\mathbf{z})}}{\sum_{j=1}^{3}e^{s_j(\mathbf{z})}}.
+ \label{eq:softmax}
+\end{equation}
+Conceptually, its training minimizes regularized cross-entropy,
+\begin{equation}
+ \mathcal{L}_{\mathrm{LR}}=-\frac{1}{n}\sum_{i=1}^{n}\log p_{y_i}(\mathbf{z}_i)
+ +\lambda\sum_{k=1}^{3}\lVert\mathbf{w}_k\rVert_2^2,
+ \label{eq:lrloss}
+\end{equation}
+with $\lambda$ decreasing as the scikit-learn regularization parameter $C$ increases. The exact objective normalization is implementation-dependent. LR offers a transparent, inexpensive linear decision boundary and tests whether more complex nonlinear models are necessary.
+
+\subsection{Random Forest and multilayer perceptron}
+RF combines 100 bootstrap-trained decision trees. Each tree uses feature-threshold splits; random subsets of predictors introduce additional diversity. Aggregating class votes or class probabilities can represent nonlinear relationships, although excessive tree depth may overfit small training sets. In our experiments the minimum leaf count is 5 and maximum tree depth is tuned.
+
+The MLP maps standardized inputs through one or two fully connected ReLU layers:
+\begin{equation}
+ \mathbf{h}^{(\ell)}=\mathrm{ReLU}(\mathbf{W}^{(\ell)}\mathbf{h}^{(\ell-1)}+\mathbf{a}^{(\ell)}),
+ \label{eq:mlp}
+\end{equation}
+followed by a three-class softmax output. Training uses scikit-learn's \texttt{MLPClassifier}, at most 150 optimizer iterations, and internal early stopping. Tested hidden-layer configurations are $(16)$, $(30,20)$, and $(64)$. The $(30,20)$ architecture resembles the public PyTorch notebook's layer widths, but our optimizer, early-stopping criterion, and splits are not equivalent to the original method. Therefore this is a \emph{lightweight architectural comparison}, not a faithful replication.
+
+\subsection{Reference-network reproduction design}\label{sec:refmethod}
+The original PyTorch architecture accepts $\mathbf{b}\in\{0,1\}^{100}$, applies two fully connected ReLU layers and produces three \emph{logits}:
+\begin{align}
+\mathbf{h}_1&=\operatorname{ReLU}(W_1\mathbf{b}+\mathbf{a}_1),\notag\\
+\mathbf{h}_2&=\operatorname{ReLU}(W_2\mathbf{h}_1+\mathbf{a}_2),\\
+\mathbf{o}&=W_3\mathbf{h}_2+\mathbf{a}_3.\notag
+\end{align}
+Its 3,713 trainable parameters comprise $3030$ in layer 1, $620$ in layer 2, and $63$ in the output layer. For batch $\mathcal{B}$ of size $8$, the implemented objective is
+\begin{equation}
+\mathcal{L}_{\mathrm{ref}}=-\frac{1}{|\mathcal B|}\sum_{i\in\mathcal B}
+\log\!\left(\frac{\exp(o_{i,y_i})}{\sum_{k=0}^{2}\exp(o_{i,k})}\right)
++0.002\sum_{\theta\in\Theta}|\theta|.
+\label{eq:reference_loss}
+\end{equation}
+We use Adam with learning rate $10^{-3}$ for 1,000 epochs and original notebook-style seed ordering (seed 0 before model construction; seed 89 before split/optimization). Labels $1,2,3$ are mapped to $0,1,2$ for PyTorch loss computation. The reference notebook calls 20\% dropout modules but discards their returned values; the reproduction preserves this \emph{effective no-dropout} behavior to avoid silently changing the network. Logged losses are from the \emph{last mini-batch} of a logged epoch rather than epoch averages.
+
+\emph{R1: Historical protocol.} The public dataset is randomly split 80/20 with PyTorch \texttt{random\_split}, without class stratification, and the original-style training/evaluation loop is executed on CPU. The model, nominal split procedure, and number of epochs are matched, but software versions and generated random sequences may differ from those that created the notebook's saved result.
+
+\emph{R2: Fixed-split comparison.} The same reference network is retrained using this project's already saved 4,800/1,200 train/test indices. The resulting MLP predictions are aligned by original row index with previously saved LR predictions on those exact 1,200 items. LR retains its own fold-local scaling; the reference PyTorch model consumes raw $0/1$ inputs, as in its notebook. This is a \emph{post-hoc} comparison because the project's held-out results had already been examined before R2 was added.
+
+\subsection{Selection metric and uncertainty}
+For class $k$, precision $P_k$, recall $R_k$, and the harmonic mean $F_{1,k}$ are
+\begin{align}
+P_k&=\frac{TP_k}{TP_k+FP_k},\qquad R_k=\frac{TP_k}{TP_k+FN_k},\notag\\
+F_{1,k}&=\frac{2P_kR_k}{P_k+R_k}.
+\label{eq:precision}
+\end{align}
+Since classes are balanced but may have unequal classification difficulty, hyperparameters are selected by three-class macro-F1,
+\begin{equation}
+ F_{1,\mathrm{macro}}=\frac{1}{3}\sum_{k=1}^{3}F_{1,k},\qquad
+ \mathrm{Acc}=\frac{\text{correct predictions}}{N_{\mathrm{eval}}}.
+ \label{eq:metrics}
+\end{equation}
+
+The held-out interval is a percentile bootstrap over the \emph{1,200 predicted test rows}. For $r=1,\ldots,1000$, resample 1,200 row indices with replacement, recompute metric $m_r^*$, and take
+\begin{equation}
+ \mathrm{CI}_{95\%}(m)=\bigl[Q_{0.025}(\{m_r^*\}),Q_{0.975}(\{m_r^*\})\bigr].
+ \label{eq:bootstrap}
+\end{equation}
+This resamples outcomes without refitting the selected model; it is conditional on the fitted classifier and assumes adequate sequence-level independence. For R2 we separately use a \emph{paired} bootstrap: each resample selects the same original test row indices for both classifiers and computes $\Delta(m)=m_{\mathrm{MLP}}-m_{\mathrm{LR}}$. This paired interval concerns those two fitted models on the already-inspected split and does not capture model-development selection or training-seed uncertainty.
+
+\section{Experiments and Reproducibility}\label{sec:protocol}
+All models share the saved split and CV folds. The experimental sequence is: (1) read and audit the data; (2) calculate raw, basic and expanded matrices; (3) evaluate four initial baseline models on raw bits; (4) tune each nontrivial classifier on raw-bit CV; (5) compare all nine classifier/representation combinations using the selected hyperparameters; (6) choose the overall best configuration by CV and train it once on all 4,800 training items; (7) evaluate once on the 1,200 held-out test rows and bootstrap their predictions; and (8) measure RF/MLP variability at fixed folds and five training seeds; (9) perform the historical reference-network training run R1 and a separate post-hoc matched-split comparison R2 without reselecting LR or changing its test predictions.
+
+\begin{table}[!t]
+\caption{Hyperparameter search and fixed training rules}\label{tab:search}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lp{0.60\columnwidth}@{}}\toprule
+Model & Design and searched values\\\midrule
+Dummy & Most frequent label\\
+LR & \texttt{StandardScaler}; $C\in\{0.1,1,10\}$; max 1,000 iterations\\
+RF & 100 trees; min leaf 5; depth $\in\{5,8,12\}$\\
+MLP & \texttt{StandardScaler}; hidden units $(16)$, $(30,20)$, $(64)$; max 150 iterations; early stop\\\bottomrule
+\end{tabular}
+\end{table}
+
+The project was executed with Python, NumPy, pandas, scikit-learn, Matplotlib, and SciPy, using \texttt{uv} in a MacBook Air environment. The supplied script workflow names are \texttt{make\_split.py}, \texttt{make\_features.py}, \texttt{train\_models.py}, \texttt{tune\_models.py}, \texttt{run\_ablation.py}, \texttt{final\_evaluation.py}, \texttt{repeated\_seeds.py}, and \texttt{create\_figures.py}. No runtime or energy-use benchmark was measured; ``lightweight'' describes the choice of small classical models rather than a quantified speedup. Exact installed package versions should be captured from the submitted \texttt{uv.lock} when reproducing the run.
+
+\section{Results and Discussion}\label{sec:results}
+\subsection{Initial baselines and hyperparameter search}
+In three-fold CV using the raw bits, all trained classifiers outperform the majority baseline. LR yields 0.5565 mean validation accuracy and 0.5507 macro-F1, exceeding the initial RF (0.5199 macro-F1) and $(30,20)$ MLP (0.5120). The majority-class baseline gives 0.3331 accuracy and 0.1666 macro-F1. The initial comparison is summarized in \tabref{tab:initial}, and an intentionally small tuning study follows.
+
+\begin{table}[!t]
+\caption{Initial raw-bit baselines: three-fold training CV}\label{tab:initial}
+\centering
+\begin{tabular}{@{}lccc@{}}\toprule
+Model & Accuracy & Macro-F1 & Fold SD\\\midrule
+Dummy & 0.3331 & 0.1666 & 0.0000\\
+LR ($C=1$) & \textbf{0.5565} & \textbf{0.5507} & 0.0090\\
+RF (depth 8) & 0.5313 & 0.5199 & 0.0067\\
+MLP $(30,20)$ & 0.5217 & 0.5120 & 0.0054\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!t]
+\caption{Tuning results on raw bits; selection by three-fold CV macro-F1}\label{tab:tuning}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llcc@{}}\toprule
+Model & Setting & Mean macro-F1 & Fold SD\\\midrule
+\multirow{3}{*}{LR} & $C=0.1$ & 0.5505 & 0.0098\\
+ & $C=1$ & \textbf{0.5507} & 0.0090\\
+ & $C=10$ & 0.5507 & 0.0090\\
+\midrule
+\multirow{3}{*}{RF} & depth 5 & 0.5006 & 0.0075\\
+ & depth 8 & \textbf{0.5199} & 0.0067\\
+ & depth 12 & 0.5174 & 0.0138\\
+\midrule
+\multirow{3}{*}{MLP} & $(16)$ & 0.5216 & 0.0073\\
+ & $(30,20)$ & 0.5120 & 0.0054\\
+ & $(64)$ & \textbf{0.5362} & 0.0100\\\bottomrule
+\end{tabular}
+\end{table}
+
+As shown in \tabref{tab:tuning}, varying LR regularization from $C=0.1$ to 10 changes macro-F1 by less than 0.0003; $C=1$ is retained since it ties the best rounded score without weaker regularization. RF peaks at depth 8, whereas the shallower depth 5 and deeper depth 12 perform worse. The single-layer MLP with 64 hidden units yields 0.5362, about 0.0242 above the original $(30,20)$ candidate. These are small, prespecified searches, not evidence of globally optimal settings.
+
+\subsection{Feature-representation ablation}
+The three models are run on raw, basic, and expanded features with their respective raw-tuned hyperparameters, while CV folds remain fixed. All nine mean macro-F1 scores are in \tabref{tab:ablation}; \figref{fig:ablation} shows the same pattern graphically. Raw bits perform best in every row. The LR decrease from 0.5507 to 0.5044 is approximately 0.0463 absolute macro-F1 (4.63 percentage points on the 0--1 scale). Expanded statistics modestly help RF compared with the basic set (0.4971 versus 0.4875), but not enough to recover raw-bit performance.
+
+\begin{table}[!t]
+\caption{Ablation: mean CV macro-F1 under fixed raw-tuned settings}\label{tab:ablation}
+\centering
+\begin{tabular}{@{}lccc@{}}\toprule
+Model & Raw (100) & Basic (3) & Expanded (8)\\\midrule
+LR & \textbf{0.5507} & 0.5043 & 0.5044\\
+RF & \textbf{0.5199} & 0.4875 & 0.4971\\
+MLP $(64)$ & \textbf{0.5362} & 0.4973 & 0.4972\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering\includegraphics[width=\columnwidth]{feature_ablation.pdf}
+\caption{Same three-fold training CV across feature representations. The raw-bit representation wins for all three models. More dimensions do not in themselves establish more meaningful randomness information.}
+\label{fig:ablation}
+\end{figure}
+
+\subsection{A test-free look at positional structure}
+One possible explanation for the raw-bit advantage is that the ordering or position-specific biases carry class-related information that the compact summaries discard. To investigate without inspecting held-out test labels, \figref{fig:position} plots the estimated probability of a one at each position using \emph{training data only}: 1,600 sequences per source. Faint lines show the raw position estimates; thicker lines are seven-position moving averages used for presentation. The training-set means are about 0.5474, 0.5654, and 0.4922 for Sources 1--3. Source 1 and Source 2 differ in their positionwise fraction of ones by an average absolute 0.0216 (maximum 0.0606). Source 1 versus Source 3 differs by an average absolute 0.0625. These descriptive contrasts are consistent with a source-dependent bit-position signal, but do not isolate the mechanism responsible for the performance gap. A definitive demonstration would compare against position-shuffled inputs under identical nested validation, which was not run.
+
+\begin{figure*}[!t]
+\centering\includegraphics[width=0.86\textwidth]{positional_fingerprint.pdf}
+\caption{Positionwise probability of observing a 1 in the \emph{training portion only} ($1{,}600$ sequences per class). Transparent strokes show unsmoothed empirical rates; heavier lines are seven-position smoothing for visual readability. These descriptive plots are not held-out performance measurements or proof that positional structure causes the LR advantage.}
+\label{fig:position}
+\end{figure*}
+
+\subsection{Held-out evaluation of the selected classifier}
+LR on raw bits ($C=1$) has the largest observed CV macro-F1. It is therefore fit on all 4,800 training sequences and evaluated on the reserved 1,200 samples. The model correctly predicts \textbf{674/1,200} labels, giving \textbf{0.5617 accuracy} (56.17\%) and \textbf{0.5550 macro-F1}. The percentile bootstrap across 1,000 resamples gives accuracy CI $[0.5317,0.5867]$ and macro-F1 CI $[0.5262,0.5802]$. The point estimates and class-level breakdown appear in Tables~\ref{tab:finaltest} and \ref{tab:perclass}.
+
+\begin{table}[!t]
+\caption{Final LR performance on the 1,200 held-out items}\label{tab:finaltest}
+\centering
+\begin{tabular}{@{}lcc@{}}\toprule
+Metric & Point estimate & 95\% bootstrap CI\\\midrule
+Accuracy & 0.5617 & [0.5317,\;0.5867]\\
+Macro-F1 & 0.5550 & [0.5262,\;0.5802]\\
+Macro precision & 0.5520 & ---\\
+Macro recall & 0.5617 & ---\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!t]
+\caption{Per-class LR test results (400 items per class)}\label{tab:perclass}
+\centering
+\begin{tabular}{@{}lccc@{}}\toprule
+Source & Precision & Recall & F1-score\\\midrule
+1 & 0.4535 & 0.3900 & 0.4194\\
+2 & 0.5425 & 0.5425 & 0.5425\\
+3 & 0.6601 & 0.7525 & 0.7033\\\midrule
+Macro mean & 0.5520 & 0.5617 & 0.5550\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering\includegraphics[width=0.90\columnwidth]{confusion_matrix.pdf}
+\caption{Held-out confusion matrix for LR (rows: actual source; columns: predicted source). The sum of the diagonal is 674.}
+\label{fig:confusion}
+\end{figure}
+
+\figref{fig:confusion} shows which groups are difficult to distinguish. Source 3 is identified most reliably: 301 out of 400 samples (75.25\% recall). Source 1 is hardest: 156 of 400 are correct, while 155 are confused with Source 2 and 89 with Source 3. These errors are compatible with the overlapping summary distributions, but the confusion matrix alone does not identify the responsible physical or statistical mechanism. A classifier that accurately distinguishes a source need not have discovered a predictable next-bit process.
+
+\subsection{Seed-to-seed model variability}
+The RF and MLP are rerun at training seeds $\{42,7,21,55,99\}$ while the validation folds remain fixed. Each reported number is the mean of three fold-level macro-F1 scores. The five values yield a mean and \emph{sample standard deviation} of $0.5112\pm0.0076$ for RF and $0.5299\pm0.0048$ for MLP. Thus the MLP is somewhat more stable under these selected training seeds; LR still exceeds both in the main CV comparison. Figure~\ref{fig:seed} and \tabref{tab:seeds} show the observations. Five seeds provide a useful sensitivity check but are not a population-level confidence interval.
+
+\begin{table}[!t]
+\caption{Three-fold mean macro-F1 under fixed folds; training seed varied}\label{tab:seeds}
+\centering
+\begin{tabular}{@{}lcc@{}}\toprule
+Training seed & RF & MLP (64)\\\midrule
+42 & 0.5199 & 0.5362\\
+7 & 0.5047 & 0.5309\\
+21 & 0.5175 & 0.5320\\
+55 & 0.5027 & 0.5241\\
+99 & 0.5111 & 0.5263\\\midrule
+Mean $\pm$ SD & $0.5112\pm0.0076$ & $0.5299\pm0.0048$\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering\includegraphics[width=\columnwidth]{seed_variability.pdf}
+\caption{RF and MLP performance under five different training seeds. The train/test partition and three CV folds are unchanged.}
+\label{fig:seed}
+\end{figure}
+
+\subsection{Original-reference reproduction (R1)}\label{sec:r1}
+The original notebook's saved three-class accuracy is 58.67\%~\cite{nvr}. Using its stated 100--30--20--3 network, Adam training schedule, batch size 8, L1 coefficient 0.002, and 1,000 epochs, our historical-protocol run R1 obtains \textbf{56.83\% test accuracy} and \textbf{0.5534 macro-F1}. The accuracy is 1.84 percentage points below the saved notebook figure. This is a complete execution of the reproduction attempt, \emph{not} exact numerical replication. Differences in PyTorch versions, split generation, and numerical implementation may influence the outcome; the available evidence does not isolate the cause.
+
+\begin{table}[!t]
+\centering
+\caption{Historical reference figures and reproduction}\label{tab:r1}
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabularx}{\columnwidth}{@{}Xccc@{}}\toprule
+Result & Accuracy & Macro-F1 & Evaluation\\\midrule
+Springer abstract~\cite{kolcz2026} & 58.7\% & --- & Stated quantum-vs-classical monitoring\\
+Reference notebook~\cite{nvr} & 58.67\% & --- & Saved three-class notebook output\\
+R1 historical reproduction & \textbf{56.83\%} & 0.5534 & Original-style random 80/20 split\\
+Repository best run~\cite{nvr} & 59.42\% & --- & Selected best recorded seed\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Matched fixed-split comparison (R2)}\label{sec:r2}
+R1 cannot be compared directly against the project's LR test score because the two models used different test rows. In R2, the original reference architecture is therefore retrained on the project's saved 4,800 training rows and evaluated on the \emph{same 1,200 previously held-out rows} as LR, with predictions matched by row index. The reproduced MLP correctly classifies 648 rows (54.00\%); LR correctly classifies 674 (56.17\%). Their respective macro-F1 scores are 0.5213 and 0.5550. Thus the matched reference MLP is 2.17 percentage points lower in accuracy and 0.0337 lower in macro-F1.
+
+\begin{table}[!t]
+\centering
+\caption{R2: Matched 1,200-row comparison}\label{tab:r2}
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lccc@{}}\toprule
+Model & Accuracy & Macro-F1 & Parameters\\\midrule
+LR (100 raw bits) & \textbf{0.5617} & \textbf{0.5550} & 303\\
+Reference PyTorch MLP & 0.5400 & 0.5213 & 3,713\\\bottomrule
+\end{tabular}
+\end{table}
+
+Define the paired difference as $\Delta=m_{\mathrm{MLP}}-m_{\mathrm{LR}}$, so a negative value favors LR. The 1,000-resample paired bootstrap yields
+\begin{equation}
+\begin{aligned}
+\Delta_{\mathrm{Acc}}&=-0.0217,\quad \mathrm{CI}_{95\%}=[-0.0450,\,0.00335],\\
+\Delta_{F_1}&=-0.0337,\quad \mathrm{CI}_{95\%}=[-0.05825,\,-0.00725].
+\end{aligned}
+\label{eq:paired_ci}
+\end{equation}
+Figure~\ref{fig:paired} visualizes both intervals. The accuracy interval includes zero; therefore these data do \emph{not} establish a clear LR advantage in accuracy. The macro-F1 interval excludes zero, providing stronger conditional evidence that LR gives better class-balanced performance for these two fitted models. Because the comparison was added after inspection of the test data, it is exploratory/post-hoc rather than a new untouched confirmatory test.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{reference_paired_ci.pdf}
+\caption{R2 paired bootstrap differences (reference MLP minus LR), with 95\% intervals over the same 1,200 test sequences. The dashed vertical line is zero. The accuracy interval includes zero; the macro-F1 interval does not.}
+\label{fig:paired}
+\end{figure}
+
+The original reference paper discusses QKD monitoring and a qGAN in addition to classification~\cite{kolcz2026}. Neither R1 nor R2 reproduces these broader experiments. The comparison concerns only the public three-class neural-classification component and should not be interpreted as an improvement to the full QKD security method.
+
+\subsection{Engineering interpretation and limitations}
+Three patterns remain after the reproduction study. First, raw 100-bit input yields higher CV macro-F1 than the compact statistics for all three lightweight classifiers under the tested hyperparameters. Second, LR is competitive with both the tuned scikit-learn MLP and the reference PyTorch architecture; the R2 macro-F1 difference favors LR conditionally, but the paired accuracy interval spans zero. Third, source-specific errors are asymmetric, with Source 3 easiest and Source 1 hardest for LR. None of these findings proves poor entropy, next-bit predictability, or a particular QKD vulnerability.
+
+Limitations include: (i) uncertain class-to-device and acquisition-session provenance; (ii) possible within-session dependence, which would weaken row-resampling inference; (iii) feature ablation with hyperparameters originally selected on raw bits; (iv) small CV grids and five-seed sensitivity instead of a full nested-CV study; (v) R1 differences from the reference software environment and unverified identity of its realized split; and (vi) post-hoc addition of R2 after the LR test set had already been examined. Parameter count alone does not establish a training-speed advantage.
+
+\subsection{Data and Code Availability}\label{sec:availability}
+The original dataset and source notebook are available from \url{https://github.com/hubertkolcz/NoiseVsRandomness}. The student's project repository is \url{https://github.com/buttercookiegh/rng-entropy-ml}. The reported analyses use the unchanged dataset row order and saved split indices. Reproduction requires the dataset checksum in \secref{sec:data}, both processed feature and split-index archives, the dependency lockfile, and the original LR predictions. Representative commands, executed from the repository root after \texttt{uv sync --locked}, are:
+\begin{quote}\ttfamily\footnotesize
+uv run python scripts/make\_split.py\\
+uv run python scripts/make\_features.py\\
+uv run python scripts/train\_models.py\\
+uv run python scripts/tune\_models.py\\
+uv run python scripts/run\_ablation.py\\
+uv run python scripts/final\_evaluation.py\\
+uv run python scripts/repeated\_seeds.py\\
+uv run python scripts/create\_figures.py\\
+uv run python scripts/reproduce\_original.py\\
+uv run python scripts/compare\_reference.py
+\end{quote}
+R1 and R2 each export JSON summaries, CSV predictions and training histories, and PDF figures under \path{results/reproduction/}. The upstream notebook should be linked and attributed; any redistribution must respect upstream permissions. This report does not claim to have checked the user's final live Git commit; the submitted README and commit should be verified before the Data and Code Availability claim is finalized.
+
+\section{Conclusion}\label{sec:conclusion}
+Using 6,000 publicly released 100-bit RNG sequences and an auditable ML pipeline, standardized LR was the best selected lightweight classifier, reaching 56.17\% accuracy and 0.5550 macro-F1 on a fixed 1,200-row test set. Original raw bits outperformed the three- and eight-feature summaries in all nine validation conditions. A 1,000-epoch historical reproduction of the public PyTorch neural classifier (R1) yielded 56.83\% accuracy versus 58.67\% stored in the reference notebook. In a subsequent matched-split comparison (R2), LR achieved 0.5550 macro-F1 compared with 0.5213 for the reproduced network using roughly 12.3 times as many trainable parameters. The paired macro-F1 interval favors LR for these fitted models, while the accuracy interval crosses zero. This supports a limited engineering conclusion: under these particular conditions, a simple linear classifier is competitive with a reproduced neural baseline. The result is not a finding about entropy certification or quantum-cryptographic security. Future work requires acquisition-aware datasets, untouched external validation, and separately designed next-bit prediction tests.
+
+\begin{thebibliography}{7}
+\bibitem{kolcz2026} H.~Ko\l cz, T.~Pandey, and Y.~Shah, ``Machine Learning-Driven Quantum Hacking of CHSH-Based QKD: Exploiting Entropy Vulnerabilities in Self-testing Protocols,'' in \emph{Quantum Engineering Sciences and Technologies for Industry and Services (QUEST-IS 2025)}, Communications in Computer and Information Science, vol.~2744, pp.~140--149, 2026, doi: 10.1007/978-3-032-13855-2\_13.
+\bibitem{nvr} H.~Ko\l cz \emph{et al.}, ``NoiseVsRandomness: YQuantum 2024 -- DoraHacks Challenge,'' public GitHub repository. [Online]. Available: \url{https://github.com/hubertkolcz/NoiseVsRandomness}
+\bibitem{nist90b} M.~S.~Turan, E.~Barker, J.~Kelsey, K.~McKay, M.~Baish, and M.~Boyle, \emph{Recommendation for the Entropy Sources Used for Random Bit Generation}, NIST Special Publication 800-90B, Jan. 2018, doi: 10.6028/NIST.SP.800-90B.
+\bibitem{sklearn} F.~Pedregosa \emph{et al.}, ``Scikit-learn: Machine Learning in Python,'' \emph{Journal of Machine Learning Research}, vol.~12, pp.~2825--2830, 2011.
+\bibitem{testu01} P.~L'Ecuyer and R.~Simard, ``TestU01: A C library for empirical testing of random number generators,'' \emph{ACM Trans. Math. Softw.}, vol.~33, no.~4, Art.~22, 2007, doi: 10.1145/1268776.1268777.
+\bibitem{repo} I.~J.~Bushra, ``rng-entropy-ml: Machine learning-based source classification of RNG bitstreams,'' GitHub project, 2026. [Online]. Available: \url{https://github.com/buttercookiegh/rng-entropy-ml}
+\end{thebibliography}
+\end{document}
