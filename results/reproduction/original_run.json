@@ -1,0 +1,30 @@
+{
+  "experiment": "R1: original-notebook-style historical reproduction",
+  "dataset": "AI_2qubits_training_data.txt",
+  "n_train": 4800,
+  "n_test": 1200,
+  "seed_before_model_initialization": 0,
+  "seed_before_optimizer_and_random_split": 89,
+  "split_method": "torch.utils.data.random_split, unstratified",
+  "architecture": [
+    100,
+    30,
+    20,
+    3
+  ],
+  "trainable_parameters": 3713,
+  "dropout": "calls retained but outputs discarded, matching notebook",
+  "batch_size": 8,
+  "epochs_completed": 1000,
+  "optimizer": "Adam",
+  "learning_rate": 0.001,
+  "l1_coefficient": 0.002,
+  "test_accuracy": 0.5683333333333334,
+  "test_macro_f1": 0.5534235595460459,
+  "training_seconds": 457.24293915900006,
+  "torch_version": "2.15.0+cu132",
+  "numpy_version": "2.4.6",
+  "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+  "original_notebook_saved_accuracy": 0.58666667,
+  "is_full_1000_epoch_reproduction": true
+}

@@ -1,0 +1,12 @@
+Model,Features,Best Parameters,CV Macro-F1,F1 Std
+Logistic Regression (reference),Raw (100),{'logisticregression__C': 1},0.5507212109813615,0.008999715965777253
+"SVM, RBF kernel",Raw (100),{'svc__C': 0.3},0.5494398389499646,0.013070423853085274
+Gradient boosting,Raw (100),"{'learning_rate': 0.03, 'max_depth': 3}",0.5265264325017103,0.013434200298744432
+Logistic Regression,n-gram counts (30),{'logisticregression__C': 0.1},0.49494953605654385,0.011725228049927998
+Logistic Regression,Raw + n-gram (130),{'logisticregression__C': 0.1},0.5514685449089259,0.006297312451630456
+Logistic Regression,Odd/even fractions (2),{'logisticregression__C': 1},0.5613367821990283,0.005899205404324176
+Logistic Regression,Pair patterns (4),{'logisticregression__C': 10},0.5622042172439783,0.013403199184808545
+Random Forest,Pair patterns (4),{'max_depth': 3},0.5506195501917035,0.0044213372074057835
+MLP,Pair patterns (4),"{'mlpclassifier__hidden_layer_sizes': (32,)}",0.5524430782589922,0.012398538468663182
+Logistic Regression,Raw + pair patterns (104),{'logisticregression__C': 0.1},0.5596683623325882,0.005918278178950153
+Soft-vote ensemble (LR + MLP + RF),Raw (100),{},0.5441495167652645,0.012642590411451445

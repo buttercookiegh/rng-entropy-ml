@@ -1,0 +1,45 @@
+{
+  "experiment": "R2 matched test split (post-hoc comparison)",
+  "architecture": [
+    100,
+    30,
+    20,
+    3
+  ],
+  "epochs": 1000,
+  "optimizer": "Adam, lr=0.001",
+  "batch_size": 8,
+  "L1": 0.002,
+  "dropout": "outputs discarded to mirror the original notebook",
+  "initialization_seed": 0,
+  "training_seed": 89,
+  "train_count": 4800,
+  "test_count": 1200,
+  "scores": {
+    "Logistic Regression (existing result)": {
+      "accuracy": 0.5616666666666666,
+      "macro_f1": 0.5550419555823535
+    },
+    "Reference MLP (matched split)": {
+      "accuracy": 0.54,
+      "macro_f1": 0.5213124682158589
+    }
+  },
+  "delta_definition": "Reference MLP minus Logistic Regression",
+  "accuracy_delta": -0.021666666666666612,
+  "accuracy_delta_95pct_paired_bootstrap_CI": [
+    -0.04500000000000004,
+    0.0033541666666667223
+  ],
+  "macro_f1_delta": -0.033729487366494615,
+  "macro_f1_delta_95pct_paired_bootstrap_CI": [
+    -0.05824522985972553,
+    -0.007249682911100345
+  ],
+  "bootstrap_resamples": 1000,
+  "training_seconds_reference_mlp": 453.81564110000005,
+  "torch_version": "2.15.0+cu132",
+  "numpy_version": "2.4.6",
+  "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+  "note": "Final test set was previously inspected in project development; label this extension post-hoc. Paired CIs assume sequence-level independence."
+}

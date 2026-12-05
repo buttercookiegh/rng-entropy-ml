@@ -1,0 +1,10 @@
+Model,Parameters,CV Macro-F1,F1 Std
+Logistic Regression,{'model__C': 0.1},0.5504823697747655,0.009766621073318917
+Logistic Regression,{'model__C': 1},0.5507212109813615,0.008999715965777253
+Logistic Regression,{'model__C': 10},0.5507212109813615,0.008999715965777253
+Random Forest,{'model__max_depth': 5},0.5005977270576355,0.007460623275023553
+Random Forest,{'model__max_depth': 8},0.5199433839500024,0.006691397590819697
+Random Forest,{'model__max_depth': 12},0.5173913188866862,0.013838170707283402
+MLP,"{'model__hidden_layer_sizes': (16,)}",0.5215724922235164,0.007312568992974782
+MLP,"{'model__hidden_layer_sizes': (30, 20)}",0.5120442016915873,0.005399703987816466
+MLP,"{'model__hidden_layer_sizes': (64,)}",0.5362374291390446,0.010027772159812064

@@ -7,5 +7,12 @@ __pycache__/
 .DS_Store
 .ipynb_checkpoints/
 
-# Generated model artifacts, not the included dataset
-results/
+# Smoke-test outputs (results/ itself is committed so the paper's numbers can be checked)
+results/reproduction/smoke/
+results/reproduction/matched_smoke/
+
+# LaTeX build files
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/main.pdf
