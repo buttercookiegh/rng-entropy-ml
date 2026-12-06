@@ -3,12 +3,9 @@ import numpy as np
 import pandas as pd
 
 from pathlib import Path
-from sklearn.model_selection import StratifiedKFold, cross_val_score
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
-from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.neural_network import MLPClassifier
+from sklearn.model_selection import cross_val_score
+
+from study_models import study_folds, study_models
 
 # 1. Load features and saved split
 data = np.load("data/processed/features.npz")
@@ -25,36 +22,10 @@ feature_sets = {
 }
 
 # 3. Use the best parameters from our earlier tuning
-models = {
-    "Logistic Regression": make_pipeline(
-        StandardScaler(),
-        LogisticRegression(C=1, max_iter=1000)
-    ),
-
-    "Random Forest": RandomForestClassifier(
-        n_estimators=100,
-        max_depth=8,
-        min_samples_leaf=5,
-        random_state=42
-    ),
-
-    "MLP": make_pipeline(
-        StandardScaler(),
-        MLPClassifier(
-            hidden_layer_sizes=(64,),
-            max_iter=150,
-            early_stopping=True,
-            random_state=42
-        )
-    )
-}
+models = study_models()
 
 # 4. Same 3-fold CV for all experiments
-cv = StratifiedKFold(
-    n_splits=3,
-    shuffle=True,
-    random_state=42
-)
+cv = study_folds()
 
 results = []
 

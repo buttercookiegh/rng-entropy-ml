@@ -1,15 +1,16 @@
 """Create the paper figures that are not made by other scripts.
 
 Writes to paper/figures/:
-  workflow.pdf               experimental-flow diagram (Fig. 1)
-  positional_fingerprint.pdf training-only P(bit=1) by position (Fig. 4)
-  confusion_matrix.pdf       held-out LR confusion matrix (Fig. 5)
-  seed_variability.pdf       RF/MLP macro-F1 across training seeds (Fig. 6)
+  workflow.pdf               experimental-flow diagram
+  positional_fingerprint.pdf training-only P(bit=1) by position
+  confusion_matrix.pdf       held-out LR confusion matrix
+  seed_variability.pdf       RF/MLP macro-F1 across training seeds
 
 Other paper figures come from:
   create_figures.py          dataset_distribution.pdf, feature_ablation.pdf
   plot_reference_paired_ci.py reference_paired_ci.pdf
   learning_curve.py, lr_weights.py
+  study_diagnostics.py       data_and_split.pdf, model_anatomy.pdf, fit_diagnostics.pdf
 
 Needs results/final_predictions.csv (final_evaluation.py) and
 results/repeated_seeds.csv (repeated_seeds.py).

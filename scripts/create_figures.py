@@ -1,91 +1,77 @@
+"""Plot the dataset distribution, feature ablation and seed variability."""
 
-import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
 from pathlib import Path
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+
 out = Path("results/figures")
+paper_figures = Path("paper/figures")
 out.mkdir(parents=True, exist_ok=True)
+paper_figures.mkdir(parents=True, exist_ok=True)
 
-# Figure 1: Dataset frequency distribution
-data = np.load("data/processed/features.npz")
-frequencies = data["X_basic"][:, 0]
-labels = data["y"]
 
-fig, ax = plt.subplots(figsize=(7, 4))
+def save(fig, stem, in_paper=False):
+    fig.savefig(out / f"{stem}.pdf", metadata={"CreationDate": None})
+    fig.savefig(out / f"{stem}.png", dpi=300)
+    if in_paper:
+        fig.savefig(paper_figures / f"{stem}.pdf", metadata={"CreationDate": None})
+    plt.close(fig)
 
-for source in [1, 2, 3]:
-    values = frequencies[labels == source]
+
+with np.load("data/processed/features.npz") as data:
+    ones_per_row = data["X_raw"].sum(axis=1)
+    labels = data["y"]
+    sequence_length = data["X_raw"].shape[1]
+
+# Align the one-bit-wide bins across all source groups.
+bins = (np.arange(ones_per_row.min(), ones_per_row.max() + 2) - 0.5) / sequence_length
+fig, ax = plt.subplots(figsize=(3.5, 2.35), layout="constrained")
+for label, color in zip(np.unique(labels), ("#3E7CB1", "#B65A2C", "#168783")):
     ax.hist(
-        values,
-        bins=20,
-        histtype="step",
-        linewidth=1.8,
-        density=True,
-        label=f"Source {source}"
+        ones_per_row[labels == label] / sequence_length,
+        bins=bins, histtype="step", linewidth=1.3, density=True,
+        color=color, label=f"Source {label}",
     )
+ax.set(xlabel="Fraction of ones per sequence", ylabel="Density")
+ax.tick_params(labelsize=8)
+ax.spines[["top", "right"]].set_visible(False)
+ax.legend(frameon=False, fontsize=7)
+save(fig, "dataset_distribution", in_paper=True)
 
-ax.set_xlabel("Frequency of ones")
-ax.set_ylabel("Density")
-ax.set_title("RNG Dataset Distribution")
-ax.legend()
-
-fig.tight_layout()
-fig.savefig(out / "dataset_distribution.pdf")
-fig.savefig(out / "dataset_distribution.png", dpi=300)
-plt.close(fig)
-
-
-# Figure 2: Feature ablation results
 ablation = pd.read_csv("results/ablation_results.csv")
-
+model_names = ["Logistic Regression", "Random Forest", "MLP"]
+feature_sets = ["Raw (100)", "Basic (3)", "Expanded (8)"]
 table = ablation.pivot(
-    index="Feature Set",
-    columns="Model",
-    values="Mean Macro-F1"
-)
+    index="Model", columns="Feature Set", values="Mean Macro-F1",
+).loc[model_names, feature_sets]
+fig, ax = plt.subplots(figsize=(3.5, 1.65), layout="constrained")
+heatmap = ax.imshow(table.to_numpy(), cmap="Blues", vmin=0.46, vmax=0.58, aspect="auto")
+for (row, col), score in np.ndenumerate(table.to_numpy()):
+    shade = heatmap.cmap(heatmap.norm(score))
+    luminance = np.dot(shade[:3], (0.2126, 0.7152, 0.0722))
+    ax.text(col, row, f"{score:.4f}", ha="center", va="center", fontsize=8.5,
+            color="white" if luminance < 0.52 else "#17365B", fontweight="bold")
+ax.set_xticks(range(len(feature_sets)), feature_sets, fontsize=7.5)
+ax.set_yticks(range(len(model_names)), ["LR", "RF", "MLP"], fontsize=8)
+ax.set_xticks(np.arange(len(feature_sets) + 1) - 0.5, minor=True)
+ax.set_yticks(np.arange(len(model_names) + 1) - 0.5, minor=True)
+ax.grid(which="minor", color="white", lw=1.25)
+ax.tick_params(axis="both", which="both", length=0)
+ax.spines[:].set_visible(False)
+save(fig, "feature_ablation", in_paper=True)
 
-table = table.reindex([
-    "Raw (100)",
-    "Basic (3)",
-    "Expanded (8)"
-])
-
-ax = table.plot(kind="bar", figsize=(8, 4))
-
-ax.set_xlabel("Feature representation")
-ax.set_ylabel("CV Macro-F1")
-ax.set_ylim(0, 0.65)
-ax.set_title("Feature Ablation Study")
-ax.tick_params(axis="x", rotation=0)
-
-plt.tight_layout()
-plt.savefig(out / "feature_ablation.pdf")
-plt.savefig(out / "feature_ablation.png", dpi=300)
-plt.close()
-
-
-# Figure 3: Repeated-seed results
 runs = pd.read_csv("results/repeated_seeds.csv")
-
 fig, ax = plt.subplots(figsize=(7, 4))
-
 for model, group in runs.groupby("Model"):
-    ax.plot(
-        group["Seed"].astype(str),
-        group["CV Macro-F1"],
-        marker="o",
-        label=model
-    )
-
-ax.set_xlabel("Training seed")
-ax.set_ylabel("CV Macro-F1")
-ax.set_title("Training Variability")
+    ax.plot(group["Seed"].astype(str), group["CV Macro-F1"], marker="o", label=model)
+ax.set(xlabel="Training seed", ylabel="CV Macro-F1", title="Training Variability")
 ax.legend()
-
 fig.tight_layout()
-fig.savefig(out / "repeated_seeds.pdf")
-fig.savefig(out / "repeated_seeds.png", dpi=300)
-plt.close(fig)
+save(fig, "repeated_seeds")
 
-print("All three figures saved in results/figures/")
+print("Saved dataset distribution and ablation in paper/figures/ and all three plots in results/figures/.")
