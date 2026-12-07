@@ -5,7 +5,7 @@ Run commands from the root of the repository. The distribution is a research che
 ## One command
 
 ~~~bash
-./run.sh            # macOS / Linux   (Windows: run.bat;  VS Code: Ctrl+Shift+B)
+./run.sh            # macOS / Linux   (Windows: run.bat)
 ./run.sh --quick    # reuse the original study's saved CSVs
 ~~~
 

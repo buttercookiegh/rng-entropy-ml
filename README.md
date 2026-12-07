@@ -8,7 +8,6 @@ Can you tell which random number generator (RNG) produced a sequence by looking 
 
 ```text
 rng-entropy-ml/
-├── .vscode/                  VS Code project settings
 ├── data/
 │   ├── raw/                  Original bit sequences and source labels
 │   └── processed/            Model inputs and saved train/test split
