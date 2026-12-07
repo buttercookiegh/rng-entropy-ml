@@ -2,9 +2,20 @@
 
 Run commands from the root of the repository. The distribution is a research checkout with a locked Python environment and a script entry point.
 
+## One command
+
+~~~bash
+./run.sh            # macOS / Linux   (Windows: run.bat;  VS Code: Ctrl+Shift+B)
+./run.sh --quick    # reuse the original study's saved CSVs
+~~~
+
+The launchers call `uv run --locked python run_project.py` when uv is installed and fall back to a pip-built `.venv` from `requirements.txt` otherwise.
+
+`run_project.py` writes `results/report.html`, rebuilds `paper/final_paper.pdf` when `latexmk` and IEEEtran are available, and logs every step to `results/logs/`. The sections below describe the individual stages.
+
 ## Build the IEEE paper
 
-The checkout includes all ten source figures in [paper/figures/](../paper/figures/). With TeX Live and IEEEtran available, run these commands from the repository root.
+The checkout includes every figure the paper uses in [paper/figures/](../paper/figures/). With TeX Live and IEEEtran available, run these commands from the repository root.
 
 ~~~bash
 paper_build_dir="$(mktemp -d "${TMPDIR:-/tmp}/rng-paper.XXXXXX")" &&
@@ -64,6 +75,7 @@ Run an individual stage with **uv run --locked python scripts/NAME.py**. Follow 
 | Evaluate selected LR | final_evaluation.py, repeated_seeds.py | [Final test](../results/final_test_results.csv), [test predictions with row indices](../results/final_predictions.csv), [training seed summary](../results/repeated_seeds_summary.csv) |
 | Check positional signal | shuffle_control.py, lr_weights.py, extra_models.py | [Shuffle control](../results/shuffle_control_summary.csv), [LR coefficients](../results/lr_weights_summary.csv), [additional CV models](../results/extra_models.csv) |
 | Generate results figures | learning_curve.py, create_figures.py, paper_figures.py | LR/MLP learning curve, dataset histogram, ablation, positional profile, confusion matrix, and seed variability. |
+| Course analyses | course_explore.py, course_unsupervised.py, course_models.py | [EDA tables](../results/course/), [model zoo](../results/course/model_zoo.csv), [headline numbers](../results/course/headline.csv), [figures](../results/figures/course/) |
 | Generate the showcase | study_diagnostics.py | [Split counts](../results/diagnostics/split_counts.csv), [learning curves](../results/diagnostics/learning_curves.csv), [MLP loss history](../results/diagnostics/mlp_loss_history.csv), [paper figures](../paper/figures/) |
 
 ## The paper's evidence

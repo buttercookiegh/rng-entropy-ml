@@ -1,0 +1,22 @@
+,value
+selected_model,SVM (RBF kernel) [odd/even]
+selected_params,C=1; gamma=0.1
+selected_cv_f1,0.5642045569794227
+selected_test_acc,0.57
+selected_test_acc_lo,0.5416458333333333
+selected_test_acc_hi,0.5975
+selected_test_f1,0.5652360066833751
+selected_test_f1_lo,0.5370051334218252
+selected_test_f1_hi,0.592168911695791
+selected_test_acc_jackknife_se,0.014297564488118163
+vs_raw_lr_delta_acc,0.008333333333333304
+vs_raw_lr_delta_acc_lo,-0.015000000000000013
+vs_raw_lr_delta_acc_hi,0.03249999999999997
+vs_raw_lr_delta_f1,0.010194051101021673
+vs_raw_lr_delta_f1_lo,-0.01354985513091935
+vs_raw_lr_delta_f1_hi,0.034856366884281544
+bayes_exact_100bits,0.580840103892474
+bayes_mc_mean,0.5787625
+bayes_mc_lo,0.5507083333333332
+bayes_mc_hi,0.6050625
+reference_notebook_acc,0.5867
