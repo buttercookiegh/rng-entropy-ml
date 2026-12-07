@@ -2,7 +2,7 @@
 
 Can you tell which random number generator (RNG) produced a sequence by looking at just 100 bits? This project compares 15 classifiers on 6,000 labeled sequences from three sources. It uses 4,800 sequences for training and model selection and holds out 1,200 for testing (400 per source).
 
-[Read the final paper (PDF)](paper/final_paper.pdf) · [Dataset source and credits](THIRD_PARTY_NOTICES.md)
+[Read the final paper (PDF)](paper/main.pdf) · [Dataset source and credits](THIRD_PARTY_NOTICES.md)
 
 ## Repository structure
 

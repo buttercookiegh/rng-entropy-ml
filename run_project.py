@@ -12,7 +12,7 @@ Stages
   3  Course        exploratory statistics, PCA and clustering, model zoo with repeated CV,
                    bootstrap/jackknife intervals, Bayes-optimal ceiling
   4  Report        results/report.html: one page with every figure and the headline numbers
-  5  Paper         paper/final_paper.pdf, if latexmk and IEEEtran are installed
+  5  Paper         paper/main.pdf, if latexmk and IEEEtran are installed
   (optional)       --with-reference reruns the PyTorch reference network (needs the extra)
 
 Each script's console output goes to results/logs/<script>.log.
@@ -220,10 +220,10 @@ def build_paper(timings):
         if proc.returncode != 0:
             warn("LaTeX build failed — see results/logs/paper.log (figures and results are fine)")
             return
-        shutil.copy(Path(tmp) / "main.pdf", ROOT / "paper" / "final_paper.pdf")
+        shutil.copy(Path(tmp) / "main.pdf", ROOT / "paper" / "main.pdf")
     timings["Paper"] = time.time() - start
-    ok(f"paper/final_paper.pdf  [cyan]{timings['Paper']:5.1f}s[/]" if RICH
-       else "paper/final_paper.pdf")
+    ok(f"paper/main.pdf  [cyan]{timings['Paper']:5.1f}s[/]" if RICH
+       else "paper/main.pdf")
 
 
 # --------------------------------------------------------------------------------------
@@ -276,7 +276,7 @@ def summary(timings, started):
         console.print(Panel.fit(
             "[bold]Open these[/]\n"
             "  results/report.html          every figure with its takeaway\n"
-            "  paper/final_paper.pdf        IEEE paper\n"
+            "  paper/main.pdf        IEEE paper\n"
             "  results/course/*.csv         numbers behind the new figures\n"
             "  results/logs/*.log           full console output of every step",
             border_style="#168783"))

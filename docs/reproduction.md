@@ -11,7 +11,7 @@ Run commands from the root of the repository. The distribution is a research che
 
 The launchers call `uv run --locked python run_project.py` when uv is installed and fall back to a pip-built `.venv` from `requirements.txt` otherwise.
 
-`run_project.py` writes `results/report.html`, rebuilds `paper/final_paper.pdf` when `latexmk` and IEEEtran are available, and logs every step to `results/logs/`. The sections below describe the individual stages.
+`run_project.py` writes `results/report.html`, rebuilds `paper/main.pdf` when `latexmk` and IEEEtran are available, and logs every step to `results/logs/`. The sections below describe the individual stages.
 
 ## Build the IEEE paper
 
@@ -20,7 +20,7 @@ The checkout includes every figure the paper uses in [paper/figures/](../paper/f
 ~~~bash
 paper_build_dir="$(mktemp -d "${TMPDIR:-/tmp}/rng-paper.XXXXXX")" &&
 latexmk -cd -pdf -interaction=nonstopmode -halt-on-error -outdir="$paper_build_dir" paper/main.tex &&
-cp "$paper_build_dir/main.pdf" paper/final_paper.pdf
+cp "$paper_build_dir/main.pdf" paper/main.pdf
 ~~~
 
 The build writes intermediate files to the temporary directory. The last command replaces the tracked PDF after a successful build. For Overleaf, upload the LaTeX source and its figures directory together.
